@@ -1,0 +1,63 @@
+# Where this calendar's events come from: PIR®'s own public Google calendars, as its meetings pages offer them
+# ("Subscribe — PIR® Calendars (Google & iCal)"). The script finds each calendar's public iCal address on the page
+# every time it runs: no feed address is ever written into this repository.
+#   python3 -I scripts/sync.py            shows what changed, as a diff of event files
+#   python3 -I scripts/sync.py --write    writes it; then check, look, and commit
+# style "recovery": the title and the times; description lines only when they carry no join detail and no name.
+
+[[source]]
+name = "pir-online"
+page = "https://www.psychedelicsinrecovery.org/meetings/online-meetings/"
+calendar = "PIR® Online Meetings"
+uid_prefix = "pir"
+style = "recovery"
+where = "online"
+more_url = "https://www.psychedelicsinrecovery.org/meetings/online-meetings/"
+summary = "A PIR® online meeting. How to join is on PIR's online meetings page."
+tags = ["meeting"]
+
+[[source]]
+name = "pir-hybrid"
+page = "https://www.psychedelicsinrecovery.org/meetings/"
+calendar = "PIR® Hybrid Meetings"
+uid_prefix = "pir"
+style = "recovery"
+where = "hybrid"
+title_city = "^\\W*([A-Z][A-Za-z .]+?)\\s*\\W*Hybrid"
+more_url = "https://www.psychedelicsinrecovery.org/meetings/"
+summary = "A PIR® hybrid meeting: in person, or online. How to join is on PIR's meetings page."
+tags = ["meeting"]
+
+[[source]]
+name = "pir-in-person"
+page = "https://www.psychedelicsinrecovery.org/meetings/in-person-meetings/"
+calendar = "PIR® In-Person Meetings"
+uid_prefix = "pir"
+style = "recovery"
+where = "city"
+title_city = "PIR®\\s+(.+?)\\s*\\["
+more_url = "https://www.psychedelicsinrecovery.org/meetings/in-person-meetings/"
+summary = "A PIR® in-person meeting. Where it meets, and how, is on PIR's in-person meetings page."
+tags = ["meeting"]
+
+[[source]]
+name = "pir-service"
+page = "https://service.psychedelicsinrecovery.org/calendar-service/"
+calendar = "PIR® Service Meetings"
+uid_prefix = "pir"
+style = "recovery"
+where = "online"
+more_url = "https://service.psychedelicsinrecovery.org/calendar-service/"
+summary = "A PIR® service meeting. How to take part is on PIR's service calendar page."
+tags = ["service"]
+
+[[source]]
+name = "pir-special"
+page = "https://www.psychedelicsinrecovery.org/meetings/"
+calendar = "PIR® Special Events"
+uid_prefix = "pir"
+style = "recovery"
+where = "online"
+more_url = "https://www.psychedelicsinrecovery.org/meetings/"
+summary = "A PIR® special event. How to join is on PIR's meetings page."
+tags = ["special-event"]

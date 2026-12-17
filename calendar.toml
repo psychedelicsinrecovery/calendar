@@ -1,0 +1,29 @@
+# This calendar. The template's README says what each line does.
+[calendar]
+name = "PIR® Calendar"
+home = "Psychedelics in Recovery®"
+description = "PIR®'s meetings and events, from its own public calendars: online, hybrid, in person, service and special events. Each keeps its own time zone, and is shown in yours."
+base_url = "https://psychedelicsinrecovery.github.io/calendar/"
+default_timezone = "America/Los_Angeles"
+id_domain = "psychedelicsinrecovery.github.io"
+storage_prefix = "pir-calendar-"
+language = "en"
+theme_key = "pir-theme"
+join_note = "How to join each meeting is on <a href=\"https://www.psychedelicsinrecovery.org/meetings/\">psychedelicsinrecovery.org/meetings</a>. This calendar copies the times and the words, never the way in."
+
+[window]
+past_days = 7
+future_days = 400
+
+[privacy]
+# Patterns (regular expressions) no event may carry, on top of the template's own: join links, passcodes,
+# email addresses and phone numbers are always refused.
+forbid = []
+
+[[links]]
+label = "PIR®'s meetings"
+href = "https://www.psychedelicsinrecovery.org/meetings/"
+
+[[links]]
+label = "Crisis resources"
+href = "https://www.psychedelicsinrecovery.org/crisis-resources/"
