@@ -267,10 +267,13 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
         shutil.copyfile(os.path.join(calgen.HERE, "web", f), os.path.join(out, f))
     tdir = os.path.join(root, "theme")
     if os.path.isdir(tdir):
-        for f in os.listdir(tdir):
-            if f.endswith((".css", ".png", ".svg", ".webp", ".ico", ".jpg", ".jpeg", ".js")):
-                os.makedirs(os.path.join(out, "theme"), exist_ok=True)
-                shutil.copyfile(os.path.join(tdir, f), os.path.join(out, "theme", f))
+        # The home's look, its folders included (an art bar's pictures, say); never its HTML pieces, which are read above.
+        for dirpath, _, files in os.walk(tdir):
+            for f in files:
+                if f.endswith((".css", ".png", ".svg", ".webp", ".ico", ".jpg", ".jpeg", ".js", ".avif", ".gif")):
+                    dst = os.path.join(out, "theme", os.path.relpath(os.path.join(dirpath, f), tdir))
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.copyfile(os.path.join(dirpath, f), dst)
     adir = os.path.join(root, "assets")
     if os.path.isdir(adir):
         for dirpath, _, files in os.walk(adir):
