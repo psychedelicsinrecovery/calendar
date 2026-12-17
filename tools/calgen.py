@@ -62,7 +62,7 @@ SCHEMA: dict[str, tuple[str, bool, str]] = {
     "more_url": ("url", False, "the community's own page for this event, or how to join it"),
     "tags": ("tags", False, "short lowercase words to filter by"),
     "status": ("status", False, "confirmed (default), tentative or cancelled"),
-    "source": ("url", True, "the public page this event was read from"),
+    "source": ("source", True, "the public page this event was read from, or, for a calendar shared only by link, its name in words"),
     "source_read": ("date", True, "the day it was read"),
     "source_note": ("str", False, "which calendar or section of that page"),
     "updated": ("date", False, "the day this file last changed in substance (default: source_read)"),
@@ -488,6 +488,15 @@ def validate(path: str, rel: str, cfg: dict, root: str) -> Event:
             if not isinstance(v, str) or not re.match(r"^https?://[^\s/$.?#][^\s]*$", v):
                 raise EventError(rel, f"{k} must be a web address starting https://")
             _check_text(cfg, rel, k, v)
+        elif kind == "source":
+            if not isinstance(v, str) or not v.strip():
+                raise EventError(rel, "source is required")
+            if "://" in v:
+                if not re.match(r"^https?://[^\s/$.?#][^\s]*$", v):
+                    raise EventError(rel, "source must be a web address starting https://, or the calendar's name in words")
+            elif "\n" in v or len(v) > 200:
+                raise EventError(rel, "source in words must be one short line")
+            _check_text(cfg, rel, k, v)
         elif kind == "tz":
             try:
                 ZoneInfo(str(v))
@@ -617,6 +626,14 @@ def load_config(root: str) -> dict:
     c["window"].setdefault("future_days", 400)
     c["words"] = raw.get("words", {})
     c["links"] = raw.get("links", [])
+    c["neighbours"] = raw.get("neighbours", [])
+    c["site"] = raw.get("site", {})
+    c["site"].setdefault("mode", "own")
+    if c["site"]["mode"] not in ("own", "kit", "copy"):
+        raise SystemExit("calendar.toml: [site] mode must be own, kit or copy")
+    for n in c["neighbours"]:
+        if not (n.get("name") and str(n.get("url", "")).startswith("https://")):
+            raise SystemExit("calendar.toml: each [[neighbours]] needs a name and an https:// url")
     forbid = list(DEFAULT_FORBID) + [(p, "a word this calendar never publishes") for p in raw.get("privacy", {}).get("forbid", [])]
     c["_forbid"] = [(re.compile(p), what) for p, what in forbid]
     c["_raw"] = raw
@@ -1154,14 +1171,18 @@ def check(root: str, out: str, today: dt.date | None = None) -> int:
             p = os.path.join(dirpath, f)
             with open(p, encoding="utf-8") as fh:
                 text = fh.read()
+            # Drawings are numbers, not text: an inline SVG's coordinates are not a phone number.
+            text = re.sub(r"<svg\b.*?</svg>", " ", text, flags=re.S)
             text = re.sub(r"\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?|\d{8}(T\d{6}Z?)?|\b\d{12,13}\b", " ", text)
             for pat, what in cfg["_forbid"]:
                 for m in pat.finditer(text):
                     probs.append(f"{os.path.relpath(p, out)}: {what} found: {m.group(0)[:4]}…")
     if probs:
         print("check: FAILED")
-        for p in probs:
+        for p in probs[:25]:
             print("  " + p)
+        if len(probs) > 25:
+            print(f"  … and {len(probs) - 25} more")
         return 1
     print(f"check: {len(events)} events; {len(files)} .ics files valid; every event in calendar.ics matches "
           f"feeds/events.json ({seen} of {len(doc['events'])}); no join link, passcode, address or phone number in {out}")

@@ -64,3 +64,14 @@
 .cal-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--foreground); text-decoration: none; font-size: 0.95rem; }
 .cal-nav a:hover { color: var(--accent); text-decoration: underline; }
 .cal-nav a[aria-current="page"] { color: var(--accent); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
+
+/* The home's own bar (its arrival kit, from the home's own address). The kit draws the menu, the light and motion
+   controls, search and the welcome guide; this only lays the row out, as the home's pages do. */
+.cal-kit-top { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--background) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+.cal-kit-top .cal-top-in { max-width: 68rem; margin: 0 auto; padding: 0.4rem clamp(1rem, 4vw, 2.5rem); display: flex;
+  align-items: center; gap: 0.8rem; min-height: 3.5rem; }
+.cal-kit-top arrival-nav { flex: 1 1 auto; min-width: 0; }
+.cal-kit-top .cal-fallback-nav { flex: 1 1 auto; }
+.cal-kit-top arrival-nav:defined + .cal-fallback-nav { display: none; }
+.cal-kit-foot { max-width: 68rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem); }

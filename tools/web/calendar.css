@@ -51,7 +51,14 @@ body.cal-body {
 .cal-body a.cal-btn-main:hover { color: var(--on-accent); background: var(--accent-strong); }
 .cal-addr { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-size: 0.92rem; color: var(--muted); }
 .cal-addr input { flex: 1 1 18rem; min-width: 0; font: 0.88rem ui-monospace, SFMono-Regular, Menlo, monospace; padding: 0.45rem 0.6rem; color: var(--foreground); background: var(--background); border: 1px solid var(--border); border-radius: 8px; }
-.cal-feeds { font-size: 0.92rem; color: var(--muted); }
+.cal-feeds, .cal-note { font-size: 0.92rem; color: var(--muted); }
+.cal-follow { margin: 0.8rem 0; padding-left: 1.3rem; display: grid; gap: 0.5rem; max-width: 52rem; }
+.cal-follow li::marker { color: var(--accent); font-weight: 700; }
+.cal-neighbours { margin: 0 0 1.25rem; }
+.cal-neighbour-list { list-style: none; padding: 0; margin: 0.6rem 0 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.cal-neighbour { display: grid; gap: 0.2rem; padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: var(--cal-radius, 12px); background: var(--surface); color: var(--foreground); text-decoration: none; min-height: 2.75rem; }
+.cal-neighbour span { color: var(--muted); font-size: 0.9rem; }
+:where(.cal-body) a.cal-neighbour:hover { border-color: var(--accent); color: var(--foreground); }
 
 .cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .cal-views, .cal-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }

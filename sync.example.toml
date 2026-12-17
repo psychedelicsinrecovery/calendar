@@ -18,5 +18,10 @@ more_url = "https://www.example.org/events"
 summary = "One of Example Community's gatherings. How to join is on its events page."
 tags = []
 # drop = ["(?i)\\bhome of\\b"]           # lines that never come across, on top of the script's own rules
+# A calendar shared only by its link (an Apple "published" calendar, say) goes in sync.local.toml instead, which
+# .gitignore keeps out of the repository, with `feed = "<address>"` in place of page and calendar, and with
+#   only = ["^Our "]            an allowlist of title patterns (required), and
+#   never = ["(?i)consultation"] patterns held back even when `only` matched (required),
+#   source_text = "Our own published calendar"   what each event cites, in words (required).
 # presenters = true                     # style entheo: a presenter's name, as the community's own page lists it
 # paragraphs = 2                        # style entheo: how many paragraphs of the description

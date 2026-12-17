@@ -63,6 +63,7 @@ never renamed or removed within 1.x.
   day of the build. Events are ordered by their next occurrence; an event with none left is last.
 - `repeat` is the RFC 5545 rule as `calendar.ics` carries it, or `null`.
 - `flyer` is an absolute address on this site, or `null`.
+- `source` is the public page an event was read from, or, for a calendar shared only by link, its name in words.
 
 ## The webhook's payload
 

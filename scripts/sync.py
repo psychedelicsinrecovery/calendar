@@ -3,7 +3,8 @@
 
   python3 -I scripts/sync.py              show the diff (changes nothing)
   python3 -I scripts/sync.py --write      write the new and changed files; move ended ones to events/retired/
-  python3 -I scripts/sync.py --only NAME  one source from sync.toml
+  python3 -I scripts/sync.py --only NAME  one source from sync.toml or sync.local.toml
+  python3 -I scripts/sync.py --local FILE read the local sources from FILE instead of ./sync.local.toml
 
 This is the "first layer": people keep editing where they edit today (a public Google Calendar, say), and this
 calendar follows when someone runs this and commits the result. It never runs by itself.
@@ -15,7 +16,18 @@ address can be an email address). It prints calendar names, never addresses.
 What it copies: the title, the times and repeat rule, "online" or the city, the kind of gathering, and description
 lines that carry no join detail. What it never copies: a meeting link, a passcode or meeting id, a phone number, an
 email address or handle, a street address (unless the source says `where = "venue"`), and, for style "recovery",
-anything that may name a person. Events it holds back are listed with the reason.
+anything that may name a person. Events it holds back are counted by reason, never listed by title.
+
+A LOCAL source (sync.local.toml, which .gitignore keeps out of the repository) gives `feed = "<address>"` in place
+of `page` and `calendar`: a calendar its keeper published by link but not on a public page. Its address is read
+from that file only and is never printed or written anywhere. A local source must also give
+  only  = [patterns]   an event comes across only if its title matches one of these (an allowlist), and
+  never = [patterns]   anything matching one of these is held back, even if `only` matched;
+and the script refuses to run one without both. Its events cite `source_text` (for example "O-R-G's own published
+calendar"), with no address, and copy no description unless the source says `description = true`.
+
+Every source, local or not, holds back a title that reads as a meeting between named people: "between X and Y", a
+consultation, an introduction, a 1:1, and (style "plain") "with" followed by a capitalised name.
 """
 from __future__ import annotations
 
@@ -113,6 +125,13 @@ PERSONISH = re.compile(r"(?:\b(?:with|by|host(?:ed)?|led|chair(?:ed)?|facilitat\
                        r"[A-Z][a-z]+)|\(([A-Z][a-z]+)(\s*(?:&|,|and)\s*[A-Z][a-z]+)+\)")
 TITLE_PERSON = re.compile(r"\(([A-Z][a-z]+)(\s*(?:&|,|and)\s*[A-Z][a-z]+)+\)|\b(?:with|by|hosted by|led by)\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b")
 STREET = re.compile(r"\b\d{1,5}\s+(?:[NSEW]\.?\s+)?(?:[A-Z][A-Za-z.'-]*\s+){1,4}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Way|Court|Ct|Place|Pl|Trail|Parkway|Pkwy|Highway|Hwy)\b\.?")
+MEETING = re.compile(r"(?i)\bbetween\b.+\band\b|\bconsult(?:ation|ations|ing)?\b|\bintroduct(?:ion|ions|ory)\b|\bintro\b|"
+                     r"\b1\s*:\s*1\b|\b1[- ]on[- ]1\b|\bone[- ](?:on|to)[- ]one\b")
+WITH_NAME = re.compile(r"\bwith\s+[A-Z][a-z]+")
+HELD_MEETING = "reads as a meeting between named people"
+HELD_PERSON = "its title may name a person"
+HELD_NEVER = "matches this source's never list"
+HELD_ONLY = "not on this source's only list"
 FORBID = [p for p, _ in calgen.DEFAULT_FORBID]
 DROP: list[str] = []  # a source's own `drop` patterns: lines or paragraphs that never come across
 
@@ -139,12 +158,28 @@ def safe_lines(lines: list[str], title: str, style: str) -> list[str]:
     return out
 
 
+def normalize_rrule(rr: str) -> str:
+    """Apple writes "the first Sunday of each month" as BYDAY=SU;BYSETPOS=1, and sometimes a weekly rule with a
+    numbered weekday. Say both the way this calendar reads them: BYDAY=1SU, and a plain weekday for a weekly rule."""
+    parts = dict(p.split("=", 1) for p in rr.strip().removeprefix("RRULE:").split(";") if "=" in p)
+    if (parts.get("FREQ") == "MONTHLY" and re.fullmatch(r"MO|TU|WE|TH|FR|SA|SU", parts.get("BYDAY", ""))
+            and re.fullmatch(r"-?[1-5]", parts.get("BYSETPOS", ""))):
+        parts["BYDAY"] = parts.pop("BYSETPOS") + parts["BYDAY"]
+    if parts.get("FREQ") == "WEEKLY" and "BYDAY" in parts:
+        parts["BYDAY"] = ",".join(re.sub(r"^[+-]?\d+", "", d) for d in parts["BYDAY"].split(","))
+    return ";".join(f"{k}={v}" for k, v in parts.items())
+
+
 def city_from(location: str, title: str, src: dict) -> str:
     """"online", or the city as the source names it; never a street address unless the source asks for the venue."""
     mode = src.get("where", "online")
     if mode == "online":
         return "online"
     loc = calgen.ics_unescape(location or "").replace("\n", ", ").strip()
+    if mode == "city" and "://" in loc:
+        return "online"  # a link in the place of a place: the gathering is online
+    if mode == "city" and not loc and src.get("where_empty"):
+        return src["where_empty"]
     if mode == "venue" and loc:
         return loc[:180]
     m = re.search(src.get("title_city", r"$^"), title)
@@ -280,9 +315,9 @@ def events_from(src: dict, cal: dict, cfg: dict, today: dt.date, read_day: dt.da
         rule = None
         if rr:
             try:
-                rule = calgen.parse_rrule(rr, title)
+                rule = calgen.parse_rrule(normalize_rrule(rr), title)
             except calgen.EventError as e:
-                held.append((title, f"its repeat rule is not one this calendar reads ({e.why})"))
+                held.append((title, "its repeat rule is not one this calendar reads"))
                 continue
             if not last_occurrence_after(start, rule, zone, today):
                 continue
@@ -290,12 +325,22 @@ def events_from(src: dict, cal: dict, cfg: dict, today: dt.date, read_day: dt.da
             fin = end if not isinstance(end, dt.datetime) else end.date()
             if fin < today:
                 continue
-        if style == "recovery" and TITLE_PERSON.search(title):
-            held.append((title, "its title may name a person"))
+        if MEETING.search(title) or (style == "plain" and WITH_NAME.search(title)):
+            held.append((title, HELD_MEETING))
             continue
+        if style == "recovery" and TITLE_PERSON.search(title):
+            held.append((title, HELD_PERSON))
+            continue
+        if src.get("feed"):
+            if any(re.search(p, title) for p in src["never"]):
+                held.append((title, HELD_NEVER))
+                continue
+            if not any(re.search(p, title) for p in src["only"]):
+                held.append((title, HELD_ONLY))
+                continue
         lines = []
         dprop = calgen.prop(c, "DESCRIPTION")
-        if dprop:
+        if dprop and src.get("description", not src.get("feed")):
             lines = text_of(dprop[1])
         info = kind_lines(lines) if style == "entheo" else None
         loc = prop_val(c, "LOCATION") or ""
@@ -306,7 +351,7 @@ def events_from(src: dict, cal: dict, cfg: dict, today: dt.date, read_day: dt.da
         else:
             where = city_from(loc, title, src)
         tags = list(src.get("tags", []))
-        if src.get("auto_tags", True):
+        if src.get("auto_tags", True) and where != src.get("where_empty"):
             tags.append("online" if where == "online" else ("hybrid" if where.endswith("and online") else "in-person"))
         body_parts = []
         if info:
@@ -375,9 +420,9 @@ def events_from(src: dict, cal: dict, cfg: dict, today: dt.date, read_day: dt.da
             "ticketing_url": info["register"] if info and info["register"] and src.get("ticketing", True) else None,
             "more_url": src.get("more_url"),
             "tags": sorted(set(t for t in tags if t)),
-            "source": src["page"],
+            "source": src.get("source_text") if src.get("feed") else src["page"],
             "source_read": read_day.isoformat(),
-            "source_note": f"{src['calendar']}, the public Google Calendar on that page",
+            "source_note": None if src.get("feed") else f"{src['calendar']}, the public Google Calendar on that page",
             "sync": src["name"],
             "sync_key": key,
         }
@@ -427,14 +472,38 @@ def main(argv) -> int:
     ap.add_argument("--only")
     ap.add_argument("--today", type=dt.date.fromisoformat)
     ap.add_argument("--root", default=ROOT)
+    ap.add_argument("--local", help="the local sources file (default: sync.local.toml beside sync.toml)")
     a = ap.parse_args(argv)
     root = os.path.abspath(a.root)
     cfg = calgen.load_config(root)
+    sources = []
     try:
         with open(os.path.join(root, "sync.toml"), "rb") as fh:
             sources = tomllib.load(fh).get("source", [])
     except FileNotFoundError:
-        print("No sync.toml here: this calendar has no public source to follow. (sync.example.toml shows the shape.)")
+        pass
+    local_path = a.local or os.path.join(root, "sync.local.toml")
+    if os.path.isfile(local_path):
+        with open(local_path, "rb") as fh:
+            local = tomllib.load(fh).get("source", [])
+        for src in local:
+            for k in ("name", "feed", "uid_prefix", "source_text"):
+                if not src.get(k):
+                    raise SystemExit(f"sync.local.toml: the source {src.get('name', '?')!r} lacks {k}")
+            for k in ("only", "never"):
+                if not isinstance(src.get(k), list) or not src[k] or not all(isinstance(x, str) and x for x in src[k]):
+                    raise SystemExit(f"sync.local.toml: the source {src['name']!r} needs `{k} = [patterns]` (a non-empty list): "
+                                     "a local feed comes across only through an allowlist, with a never list beside it")
+                for x in src[k]:
+                    try:
+                        re.compile(x)
+                    except re.error as e:
+                        raise SystemExit(f"sync.local.toml: {src['name']!r}: {k} pattern {x!r} is not a regular expression ({e})")
+            if re.search(r"://", src["source_text"]):
+                raise SystemExit(f"sync.local.toml: {src['name']!r}: source_text names the calendar in words, never its address")
+        sources += local
+    if not sources:
+        print("No sync.toml or sync.local.toml here: this calendar has no source to follow. (sync.example.toml shows the shape.)")
         return 0
     today = a.today or dt.date.today()
     read_day = dt.date.today()
@@ -444,6 +513,22 @@ def main(argv) -> int:
     total_held = []
     for src in sources:
         if a.only and src["name"] != a.only:
+            continue
+        if src.get("feed"):
+            # A local feed: its address stays in memory, and no message ever carries it.
+            try:
+                comps = calgen.read_ics(fetch("https://" + src["feed"].split("://", 1)[1] if "://" in src["feed"] else src["feed"]))
+            except Exception:
+                print(f"! {src['name']}: the local feed could not be read today")
+                continue
+            if not comps or (src.get("calendar") and calgen.ics_unescape(prop_val(comps[0], "X-WR-CALNAME") or "") != src["calendar"]):
+                print(f"! {src['name']}: the local feed is not the calendar this source names")
+                continue
+            evs, held = events_from(src, comps[0], cfg, today, read_day)
+            total_held += [(src["name"], why) for _, why in held]
+            for fm, body in evs:
+                want[(src["name"], fm["sync_key"])] = (fm, body)
+            print(f"{src['name']}: {len(evs)} events now or ahead in {src['source_text']}" + (f", {len(held)} held back" if held else ""))
             continue
         for k in ("name", "page", "calendar", "uid_prefix"):
             if not src.get(k):
@@ -463,7 +548,7 @@ def main(argv) -> int:
             print(f"! {src['name']}: no public calendar named {src['calendar']!r} on {src['page']} today")
             continue
         evs, held = events_from(src, cal, cfg, today, read_day)
-        total_held += [(src["name"], t, why) for t, why in held]
+        total_held += [(src["name"], why) for _, why in held]
         for fm, body in evs:
             want[(src["name"], fm["sync_key"])] = (fm, body)
         print(f"{src['name']}: {len(evs)} events now or ahead in {src['calendar']!r}" + (f", {len(held)} held back" if held else ""))
@@ -514,8 +599,9 @@ def main(argv) -> int:
                 dst = os.path.join(root, "events", "retired", os.path.relpath(rel, "events"))
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 os.rename(os.path.join(root, rel), dst)
-    for name, t, why in total_held:
-        print(f"held back from {name}: {t!r}: {why}")
+    from collections import Counter
+    for (name, why), n in sorted(Counter(total_held).items()):
+        print(f"held back from {name}: {n} ({why})")
     print(f"{changes} file(s) {'written' if a.write else 'would change'}." + ("" if a.write else " Run with --write to apply, then check and commit."))
     return 0
 
