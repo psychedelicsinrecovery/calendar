@@ -93,6 +93,7 @@ def head(cfg: dict, title: str, desc: str, base: str, canonical: str, theme_head
                  'if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>\n')
         attrs = ""
     app = ESC(site.get("short_name", cfg["name"]))
+    robots = '<meta name="robots" content="noindex, nofollow">\n' if site.get("index") is False else ""
     return f"""<!doctype html>
 <html lang="{ESC(cfg['language'])}" data-theme-key="{ESC(key)}"{attrs}>
 <head>
@@ -102,6 +103,7 @@ def head(cfg: dict, title: str, desc: str, base: str, canonical: str, theme_head
 <meta name="description" content="{ESC(desc)}">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
+{robots}
 <link rel="canonical" href="{ESC(canonical)}">
 <link rel="alternate" type="application/rss+xml" title="{ESC(cfg['name'])} (RSS)" href="{base}feeds/rss.xml">
 <link rel="alternate" type="application/json" title="{ESC(cfg['name'])} (JSON)" href="{base}feeds/events.json">

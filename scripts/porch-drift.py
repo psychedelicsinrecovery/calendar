@@ -22,8 +22,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def links(fragment: str) -> set:
     out = set()
-    for href, text in re.findall(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', fragment, re.S):
-        label = html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+    for attrs, text in re.findall(r'<a\b([^>]*)>(.*?)</a>', fragment, re.S):
+        href = re.search(r'href="([^"]+)"', attrs)
+        if not href:
+            continue
+        href = href.group(1)
+        aria = re.search(r'aria-label="([^"]+)"', attrs)
+        label = html.unescape(aria.group(1) if aria else re.sub(r"<[^>]+>", "", text)).strip()
         if label:
             out.add((label, href.rstrip("/")))
     return out
