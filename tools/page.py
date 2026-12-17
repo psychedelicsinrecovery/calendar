@@ -191,17 +191,6 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
 {('<p class="cal-join">' + cfg['join_note'] + '</p>') if cfg['join_note'] else ''}
 {example_note}
 </section>
-<section class="cal-subscribe" aria-labelledby="sub-h">
-<h2 id="sub-h">{ESC(words['subscribe'])}</h2>
-<p>Every event here, in your own calendar app, kept up to date as this calendar changes.</p>
-<ul class="cal-sub-actions">
-<li><a class="cal-btn cal-btn-main" href="{ESC(webcal)}">Apple Calendar or Outlook</a></li>
-<li><a class="cal-btn" href="{ESC(google_sub)}" rel="noopener">Google Calendar</a></li>
-<li><button type="button" class="cal-btn" data-copy="{ESC(ics_abs)}" hidden>Copy the address</button></li>
-</ul>
-<p class="cal-addr"><label for="cal-addr">The calendar's address, for any other app:</label> <input id="cal-addr" readonly value="{ESC(ics_abs)}" spellcheck="false"></p>
-<p class="cal-feeds">For other sites: <a href="feeds/events.json">events.json</a> · <a href="feeds/rss.xml">rss.xml</a> · <a href="calendar.ics">calendar.ics</a> · <span role="status" class="cal-copied" aria-live="polite"></span></p>
-</section>
 <section class="cal-board" aria-labelledby="board-h">
 <div class="cal-toolbar">
 <h2 id="board-h">{ESC(words['whats_on'])}</h2>
@@ -218,6 +207,17 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
 <div id="cal-list" class="cal-list">{list_html}</div>
 <div id="cal-month" class="cal-month" hidden></div>
 <p class="cal-more-wrap"><button type="button" class="cal-btn" id="cal-more" hidden>{ESC(words['show_more'])}</button></p>
+</section>
+<section class="cal-subscribe" aria-labelledby="sub-h">
+<h2 id="sub-h">{ESC(words['subscribe'])}</h2>
+<p>Every event here, in your own calendar app, kept up to date as this calendar changes.</p>
+<ul class="cal-sub-actions">
+<li><a class="cal-btn cal-btn-main" href="{ESC(webcal)}">Apple Calendar or Outlook</a></li>
+<li><a class="cal-btn" href="{ESC(google_sub)}" rel="noopener">Google Calendar</a></li>
+<li><button type="button" class="cal-btn" data-copy="{ESC(ics_abs)}" hidden>Copy the address</button></li>
+</ul>
+<p class="cal-addr"><label for="cal-addr">The calendar's address, for any other app:</label> <input id="cal-addr" readonly value="{ESC(ics_abs)}" spellcheck="false"></p>
+<p class="cal-feeds">For other sites: <a href="feeds/events.json">events.json</a> · <a href="feeds/rss.xml">rss.xml</a> · <a href="calendar.ics">calendar.ics</a> · <span role="status" class="cal-copied" aria-live="polite"></span></p>
 </section>
 </main>
 <footer class="cal-foot">

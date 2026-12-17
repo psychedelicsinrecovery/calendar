@@ -125,6 +125,7 @@ def theme_css_follow(t: dict, porch: dict) -> str:
   --font-body: {t.get('fonts', {}).get('body', 'Nunito, system-ui, -apple-system, "Segoe UI", sans-serif')};
   --ribbon-w: 2.25rem;
   --ribbon-h: clamp(5rem, 14svh, 8rem);
+  --cal-h1-weight: 400;
 }}
 :root[data-theme="dark"] {{
   color-scheme: dark;

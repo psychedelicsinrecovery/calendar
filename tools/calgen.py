@@ -939,7 +939,9 @@ def md_to_html(md: str) -> str:
 
     def flush():
         if para:
-            out.append("<p>" + "<br>".join(md_inline(x) for x in para) + "</p>")
+            # A single line break is a soft wrap, as in Markdown; two spaces at a line's end keep a break.
+            out.append("<p>" + "".join(md_inline(x.rstrip()) + ("<br>" if x.endswith("  ") and i < len(para) - 1 else " ")
+                                       for i, x in enumerate(para)).rstrip() + "</p>")
             para.clear()
         if items:
             out.append("<ul>" + "".join(f"<li>{md_inline(x)}</li>" for x in items) + "</ul>")
@@ -963,7 +965,7 @@ def md_to_html(md: str) -> str:
         else:
             if items:
                 flush()
-            para.append(st)
+            para.append(line.strip() + ("  " if line.endswith("  ") else ""))
     flush()
     return "\n".join(out)
 
