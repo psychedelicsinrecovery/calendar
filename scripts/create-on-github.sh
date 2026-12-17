@@ -8,7 +8,8 @@
 #
 # For <org>: creates the public repository <org>/calendar, sets merge commits only (my-template's
 # set-merge-methods.sh), pushes main, and turns GitHub Pages on with GitHub Actions as its source, so publish.yml
-# deploys it to https://<org>.github.io/calendar/. The first run of publish.yml starts with that push.
+# deploys it to https://<org>.github.io/calendar/, then runs publish.yml once more (the push's own run starts
+# before Pages is on).
 set -e
 look=0; template=0; org=""
 for a in "$@"; do
@@ -40,5 +41,7 @@ if [ "$template" = 1 ]; then
   run gh api -X PATCH "repos/$repo" -F is_template=true
 else
   run gh api -X POST "repos/$repo/pages" -f build_type=workflow
+  # The push above started publish.yml before Pages was on; run it once more now that it is.
+  run gh workflow run publish.yml -R "$repo" --ref main
   echo "  then: https://$(echo "$org" | tr '[:upper:]' '[:lower:]').github.io/calendar/ once publish.yml has run (a minute or two)"
 fi
