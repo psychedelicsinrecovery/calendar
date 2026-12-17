@@ -48,7 +48,8 @@ def fetch(url: str) -> str:
 
 
 def find_google_calendars(page_html: str) -> list[str]:
-    """Every public Google Calendar a page links or embeds, as iCal addresses (kept in memory only)."""
+    """Every public calendar a page links or embeds (Google embeds and iCal links, Apple public calendars, .ics
+    files), as addresses kept in memory only."""
     ids = set()
     for m in re.finditer(r"calendar\.google\.com/calendar/ical/([^/\"'\s<>]+)/public/basic\.ics", page_html):
         ids.add(urllib.parse.unquote(m.group(1)))
@@ -65,7 +66,16 @@ def find_google_calendars(page_html: str) -> list[str]:
                         ids.add(dec)
                 except Exception:
                     pass
-    return ["https://calendar.google.com/calendar/ical/" + urllib.parse.quote(i, safe="") + "/public/basic.ics" for i in sorted(ids)]
+    found = ["https://calendar.google.com/calendar/ical/" + urllib.parse.quote(i, safe="") + "/public/basic.ics" for i in sorted(ids)]
+    # Any other published calendar the page links: an Apple "Public Calendar" (webcal://…), or a plain .ics file.
+    for m in re.finditer(r"""(?:href|src)=["']((?:webcal|https)://[^"'<>\s]+?(?:\.ics|/published/[^"'<>\s]+))["']""", page_html):
+        u = html.unescape(m.group(1))
+        if "calendar.google.com" in u:
+            continue
+        u = "https://" + u.split("://", 1)[1]
+        if u not in found:
+            found.append(u)
+    return found
 
 
 def slugify(s: str) -> str:
