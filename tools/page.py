@@ -270,7 +270,7 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
         # The home's look, its folders included (an art bar's pictures, say); never its HTML pieces, which are read above.
         for dirpath, _, files in os.walk(tdir):
             for f in files:
-                if f.endswith((".css", ".png", ".svg", ".webp", ".ico", ".jpg", ".jpeg", ".js", ".avif", ".gif")):
+                if f.endswith((".css", ".png", ".svg", ".webp", ".ico", ".jpg", ".jpeg", ".js", ".avif", ".gif", ".woff2", ".woff")):
                     dst = os.path.join(out, "theme", os.path.relpath(os.path.join(dirpath, f), tdir))
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
                     shutil.copyfile(os.path.join(dirpath, f), dst)
