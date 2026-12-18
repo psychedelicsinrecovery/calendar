@@ -1169,14 +1169,6 @@ def check(root: str, out: str, today: dt.date | None = None) -> int:
             if not re.search(r"\.(html|ics|json|xml|js|css|txt)$", f):
                 continue
             p = os.path.join(dirpath, f)
-            rel = os.path.relpath(p, out)
-            if rel.startswith("phosphor" + os.sep):
-                # The icon font's own stylesheet (class names such as .ph-password, no event text): it is skipped only
-                # while it is byte for byte the template's copy, so nothing else can hide there.
-                with open(p, "rb") as fh, open(os.path.join(HERE, "web", rel), "rb") as gh:
-                    if fh.read() != gh.read():
-                        probs.append(f"{rel}: differs from the template's icon font files")
-                continue
             with open(p, encoding="utf-8") as fh:
                 text = fh.read()
             # Drawings are numbers, not text: an inline SVG's coordinates are not a phone number.
