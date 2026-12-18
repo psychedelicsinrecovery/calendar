@@ -87,6 +87,8 @@ def head(cfg: dict, title: str, desc: str, base: str, canonical: str, theme_head
         light = ('<script>window.ARRIVAL_SITE = ' + json.dumps({"name": site.get("name", cfg["name"]), "what": site.get("what", cfg["description"])})
                  .replace("</", "<\\/") + ';</script>\n')
         attrs = f' data-arrival-site="{ESC(site.get("arrival_site", "calendar"))}" data-arrival-splash="off"'
+        # The kit draws its buttons and menu with the Phosphor icon font: the calendar serves its own copy.
+        light += f'<link rel="stylesheet" href="{base}phosphor/style.css">\n'
     else:
         light = ('<script>/* The light, before the first paint: the light chosen on this home\'s porch if it keeps one, else the system\'s. */\n'
                  '(function(){var d=document.documentElement,k=d.getAttribute("data-theme-key"),t=null;try{if(k)t=localStorage.getItem(k)}catch(e){}\n'
@@ -265,6 +267,10 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
     # Static files: the stylesheet and script, the home's theme, the flyers.
     for f in ("calendar.css", "calendar.js"):
         shutil.copyfile(os.path.join(calgen.HERE, "web", f), os.path.join(out, f))
+    if cfg.get("site", {}).get("mode") == "kit":
+        os.makedirs(os.path.join(out, "phosphor"), exist_ok=True)
+        for f in os.listdir(os.path.join(calgen.HERE, "web", "phosphor")):
+            shutil.copyfile(os.path.join(calgen.HERE, "web", "phosphor", f), os.path.join(out, "phosphor", f))
     tdir = os.path.join(root, "theme")
     if os.path.isdir(tdir):
         # The home's look, its folders included (an art bar's pictures, say); never its HTML pieces, which are read above.
