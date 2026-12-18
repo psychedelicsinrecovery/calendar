@@ -1,0 +1,80 @@
+# Follow the home's canonical calendar (a public Google calendar, say) from GitHub Actions: read it again, check the
+# result with the privacy tripwire, commit the changed event files as the Actions bot, and publish.
+#
+# Off until the repository has the secret CALENDAR_SYNC_LOCAL (the content of the home's sync.local.toml): without it
+# each run says so and stops. The addresses live only in that secret: written to a private temporary file at run time,
+# masked in the logs, never printed or committed. If the check fails, nothing is committed or published and the run
+# fails. A push made with the workflow's own token does not start publish.yml, so this workflow publishes itself.
+name: follow
+
+on:
+  schedule:
+    - cron: "11 11,17,23 * * *"   # three times a day (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  follow:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read the canonical calendar again, and check
+        id: follow
+        env:
+          CALENDAR_SYNC_LOCAL: ${{ secrets.CALENDAR_SYNC_LOCAL }}
+        run: |
+          if [ -z "$CALENDAR_SYNC_LOCAL" ]; then
+            echo "::notice::No CALENDAR_SYNC_LOCAL secret: this calendar does not follow a canonical calendar yet."
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "on=true" >> "$GITHUB_OUTPUT"
+          sh scripts/follow.sh
+      - name: Commit the changed event files as the Actions bot
+        id: commit
+        if: steps.follow.outputs.on == 'true'
+        run: |
+          if [ -z "$(git status --porcelain -- events)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No event changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "$(printf '%s+%s@%s' 41898282 'github-actions[bot]' users.noreply.github.com)"
+          git add -- events
+          git commit -q -m ":rocket: deploy(events): the calendar follows its canonical calendar" -m "Read again by .github/workflows/follow.yml; checked by tools/calgen.py check before this commit."
+          git push -q
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Build the site
+        if: steps.commit.outputs.changed == 'true'
+        run: python3 -I tools/calgen.py check
+      - uses: actions/configure-pages@v5
+        if: steps.commit.outputs.changed == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.commit.outputs.changed == 'true'
+        with:
+          path: dist
+
+  deploy:
+    needs: follow
+    if: needs.follow.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
