@@ -242,6 +242,7 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
 <li><strong>Any other app:</strong> the .ics feed, <a href="calendar.ics">calendar.ics</a>, at the address above.</li>
 </ol>
 <p class="cal-note">The .ics feed is a plain calendar file: it works in Apple Calendar, Outlook, Thunderbird and most mail apps, not only on Apple devices.</p>
+<p class="cal-note cal-less">Want less than the whole calendar? Each gathering's own .ics ("Apple, Outlook or any app" beside it) adds just that one gathering, and nothing else.</p>
 <p class="cal-feeds">For other sites: <a href="feeds/events.json">events.json</a> · <a href="feeds/rss.xml">rss.xml</a> · <a href="calendar.ics">calendar.ics</a></p>
 </section>
 {neighbours}
@@ -384,6 +385,7 @@ def write_event_page(root, out, cfg, ev, doc, theme_head, header, footer, words,
 {('<dt>Tags</dt><dd>' + ''.join(f'<span class="cal-tag">{ESC(t)}</span>' for t in ev.tags) + '</dd>') if ev.tags else ''}
 </dl>
 <ul class="cal-event-acts">{''.join(acts)}</ul>
+<p class="cal-note cal-less">The .ics here adds just this one gathering to your calendar, not the whole calendar.</p>
 {flyer}
 {('<div class="cal-body-text">' + body + '</div>') if body else ''}
 <p class="cal-source">Read from {source_html}{src_note} on {rd.day} {rd:%B %Y}.</p>

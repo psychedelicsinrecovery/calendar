@@ -296,6 +296,7 @@ class WearingTheHome(unittest.TestCase):
             order = [page.index(w) for w in ("Google Calendar.", "Apple Calendar.", "Outlook.", "Any other app")]
             self.assertEqual(order, sorted(order))
             self.assertIn("not only on Apple devices", page)
+            self.assertIn("adds just that one gathering", page)
             self.assertIn('href="https://example.org/calendar/"', page)
             with open(os.path.join(d, "dist", "e", "test-event", "index.html")) as fh:
                 ev = fh.read()
