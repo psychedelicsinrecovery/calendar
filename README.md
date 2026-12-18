@@ -11,6 +11,8 @@
 
 </div>
 
+> **Do you keep one of PIR®'s Google calendars?** Read [`FOR-CALENDAR-KEEPERS.md`](./FOR-CALENDAR-KEEPERS.md) first: what you type there can appear here, in public, without anyone reading it first.
+
 ## TL;DR
 
 1. **One file per event** in `events/<year>/`, its time, place and words in the front matter ([`SCHEMA.md`](SCHEMA.md)).
