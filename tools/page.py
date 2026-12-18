@@ -79,8 +79,23 @@ def head(cfg: dict, title: str, desc: str, base: str, canonical: str, theme_head
     key = cfg.get("theme_key", "")
     tones = f'<link rel="stylesheet" href="{base}theme/tones.css">\n' if os.path.isfile(os.path.join(cfg["_root"], "theme", "tones.css")) else ""
     icon = f'<link rel="icon" href="{base}theme/favicon.png">\n' if os.path.isfile(os.path.join(cfg["_root"], "theme", "favicon.png")) else ""
+    site = cfg.get("site", {})
+    kit = site.get("mode") == "kit"
+    if kit:
+        # The home's arrival kit, from the home's own address: it sets the light before the first paint itself, and
+        # this page tells it its own name (ARRIVAL_SITE), so no file of the home's is copied or changed.
+        light = ('<script>window.ARRIVAL_SITE = ' + json.dumps({"name": site.get("name", cfg["name"]), "what": site.get("what", cfg["description"])})
+                 .replace("</", "<\\/") + ';</script>\n')
+        attrs = f' data-arrival-site="{ESC(site.get("arrival_site", "calendar"))}" data-arrival-splash="off"'
+    else:
+        light = ('<script>/* The light, before the first paint: the light chosen on this home\'s porch if it keeps one, else the system\'s. */\n'
+                 '(function(){var d=document.documentElement,k=d.getAttribute("data-theme-key"),t=null;try{if(k)t=localStorage.getItem(k)}catch(e){}\n'
+                 'if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}d.setAttribute("data-theme",t)})();</script>\n')
+        attrs = ""
+    app = ESC(site.get("short_name", cfg["name"]))
+    robots = '<meta name="robots" content="noindex, nofollow">\n' if site.get("index") is False else ""
     return f"""<!doctype html>
-<html lang="{ESC(cfg['language'])}" data-theme-key="{ESC(key)}">
+<html lang="{ESC(cfg['language'])}" data-theme-key="{ESC(key)}"{attrs}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -88,14 +103,14 @@ def head(cfg: dict, title: str, desc: str, base: str, canonical: str, theme_head
 <meta name="description" content="{ESC(desc)}">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
+{robots}
 <link rel="canonical" href="{ESC(canonical)}">
 <link rel="alternate" type="application/rss+xml" title="{ESC(cfg['name'])} (RSS)" href="{base}feeds/rss.xml">
 <link rel="alternate" type="application/json" title="{ESC(cfg['name'])} (JSON)" href="{base}feeds/events.json">
 <link rel="alternate" type="text/calendar" title="{ESC(cfg['name'])} (iCalendar)" href="{base}calendar.ics">
-{icon}<script>/* The light, before the first paint: the light chosen on this home's porch if it keeps one, else the system's. */
-(function(){{var d=document.documentElement,k=d.getAttribute("data-theme-key"),t=null;try{{if(k)t=localStorage.getItem(k)}}catch(e){{}}
-if(t!=="light"&&t!=="dark"){{t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}}d.setAttribute("data-theme",t)}})();</script>
-{tones}<link rel="stylesheet" href="{base}theme/theme.css">
+<meta name="apple-mobile-web-app-title" content="{app}">
+<meta name="application-name" content="{app}">
+{icon}{light}{tones}<link rel="stylesheet" href="{base}theme/theme.css">
 {fill(theme_head, {'base': base})}
 <link rel="stylesheet" href="{base}calendar.css">
 </head>
@@ -115,7 +130,8 @@ def occ_item(o: dict, ev, base: str, cfg: dict, words: dict) -> str:
     where = ESC(words["online"]) if ev.online else ESC(ev.where)
     status = f' <span class="cal-flag">{ESC(ev.status)}</span>' if ev.status != "confirmed" else ""
     tags = "".join(f'<span class="cal-tag">{ESC(t)}</span>' for t in ev.tags)
-    acts = [f'<a href="{base}ics/{ESC(ev.uid)}.ics" download>{ESC(words["add"])}</a>']
+    acts = [f'<a href="{ESC(google_template_link(ev, cfg))}" rel="noopener">{ESC(words["google"])}</a>',
+            f'<a href="{base}ics/{ESC(ev.uid)}.ics" download>{ESC(words["add"])}</a>']
     if ev.data.get("ticketing_url"):
         acts.append(f'<a href="{ESC(ev.data["ticketing_url"])}" rel="noopener">{ESC(words["tickets"])}</a>')
     return (f'<li class="cal-item" data-uid="{ESC(ev.uid)}" data-tags="{ESC(" ".join(ev.tags))}">'
@@ -127,10 +143,10 @@ def occ_item(o: dict, ev, base: str, cfg: dict, words: dict) -> str:
 
 def words_of(cfg: dict) -> dict:
     w = {
-        "online": "Online", "all_day": "All day", "add": "Add to my calendar", "tickets": "Register or give",
-        "more": "More, and how to join", "subscribe": "Subscribe", "upcoming": "Upcoming", "month": "Month",
+        "online": "Online", "all_day": "All day", "add": "Apple, Outlook or any app (.ics)", "tickets": "Register or give",
+        "more": "More, and how to join", "subscribe": "Add this calendar to yours", "upcoming": "Upcoming", "month": "Month",
         "all": "All", "back": "All events", "whats_on": "What's on", "show_more": "Show two more weeks",
-        "google": "Add to Google Calendar", "nothing": "Nothing in these days.",
+        "google": "Add to Google Calendar", "nothing": "Nothing in these days.", "neighbours": "Neighbouring calendars",
     }
     w.update(cfg["words"])
     return w
@@ -144,8 +160,6 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
     footer = read_theme(root, "footer.html")
     base_url = cfg["base_url"]
     ics_abs = base_url + "calendar.ics"
-    webcal = "webcal://" + ics_abs.split("://", 1)[1]
-    google_sub = "https://calendar.google.com/calendar/r?cid=" + urllib.parse.quote(webcal, safe="")
     tags = sorted({t for e in events for t in e.tags})
     tz0 = cfg["default_timezone"]
 
@@ -168,11 +182,12 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
     links = "".join(f'<li><a href="{ESC(l["href"])}">{ESC(l["label"])}</a></li>' for l in cfg["links"])
     data = {
         "events": [{"uid": e.uid, "title": e.title, "tz": e.tzid, "allDay": e.all_day, "where": words["online"] if e.online else e.where,
-                    "summary": e.summary, "tags": e.tags, "status": e.status, "ticket": e.data.get("ticketing_url")} for e in events],
+                    "summary": e.summary, "tags": e.tags, "status": e.status, "ticket": e.data.get("ticketing_url"),
+                    "google": google_template_link(e, cfg)} for e in events],
         "occ": [{"u": o["u"], "s": o["s"], "e": o["e"], **({"d": o["d"]} if "d" in o else {})} for o in occ],
         "prefix": cfg["storage_prefix"],
         "zone": tz0,
-        "words": {k: words[k] for k in ("online", "all_day", "add", "tickets", "nothing", "show_more")},
+        "words": {k: words[k] for k in ("online", "all_day", "add", "google", "tickets", "nothing", "show_more")},
         "built": int(now.timestamp() * 1000),
     }
     data_json = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -180,6 +195,12 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
     if any(e.data.get("example") for e in events):
         example_note = '<p class="cal-example">The events shown here are examples, so the template can be seen working. A home\'s own calendar replaces them.</p>'
     remembers = remembers_block(cfg, words)
+    neighbours = ""
+    if cfg.get("neighbours"):
+        cards = "".join(f'<li><a class="cal-neighbour" href="{ESC(n["url"])}"><strong>{ESC(n["name"])}</strong>'
+                        + (f'<span>{ESC(n["note"])}</span>' if n.get("note") else "") + '</a></li>' for n in cfg["neighbours"])
+        neighbours = (f'<section class="cal-neighbours" aria-labelledby="nb-h"><h2 id="nb-h">{ESC(words["neighbours"])}</h2>'
+                      f'<ul class="cal-neighbour-list">{cards}</ul></section>')
     page = head(cfg, cfg["name"], cfg["description"], "", base_url, theme_head) + f"""<body class="cal-body">
 <a class="cal-skip" href="#main">Skip to the calendar</a>
 {fill(header, {'base': '', 'name': ESC(cfg['name']), 'home': ESC(cfg['home'])})}
@@ -210,15 +231,18 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
 </section>
 <section class="cal-subscribe" aria-labelledby="sub-h">
 <h2 id="sub-h">{ESC(words['subscribe'])}</h2>
-<p>Every event here, in your own calendar app, kept up to date as this calendar changes.</p>
-<ul class="cal-sub-actions">
-<li><a class="cal-btn cal-btn-main" href="{ESC(webcal)}">Apple Calendar or Outlook</a></li>
-<li><a class="cal-btn" href="{ESC(google_sub)}" rel="noopener">Google Calendar</a></li>
-<li><button type="button" class="cal-btn" data-copy="{ESC(ics_abs)}" hidden>Copy the address</button></li>
-</ul>
-<p class="cal-addr"><label for="cal-addr">The calendar's address, for any other app:</label> <input id="cal-addr" readonly value="{ESC(ics_abs)}" spellcheck="false"></p>
-<p class="cal-feeds">For other sites: <a href="feeds/events.json">events.json</a> · <a href="feeds/rss.xml">rss.xml</a> · <a href="calendar.ics">calendar.ics</a> · <span role="status" class="cal-copied" aria-live="polite"></span></p>
+<p>Follow the whole calendar in your own app, and it stays up to date as this calendar changes. Each step is the one the app's own help gives.</p>
+<p class="cal-addr"><label for="cal-addr">The calendar's address:</label> <input id="cal-addr" readonly value="{ESC(ics_abs)}" spellcheck="false"> <button type="button" class="cal-btn" data-copy="{ESC(ics_abs)}" hidden>Copy the address</button> <span role="status" class="cal-copied" aria-live="polite"></span></p>
+<ol class="cal-follow">
+<li><strong>Google Calendar.</strong> Copy the address, open <a href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" rel="noopener">Google Calendar's "From URL"</a> (Other calendars › Add › From URL, on a computer), paste it, and choose Add calendar.</li>
+<li><strong>Apple Calendar.</strong> On an iPhone or iPad, tap <a href="{ESC(ics_abs)}">this calendar's address</a>; or in Calendar choose Add Calendar › Add Subscription Calendar and paste it. On a Mac, add it as a calendar subscription.</li>
+<li><strong>Outlook.</strong> In <a href="https://outlook.live.com/calendar/" rel="noopener">Outlook's calendar</a>, choose Add calendar › Subscribe from web, paste the address, and choose Import.</li>
+<li><strong>Any other app:</strong> the .ics feed, <a href="calendar.ics">calendar.ics</a>, at the address above.</li>
+</ol>
+<p class="cal-note">The .ics feed is a plain calendar file: it works in Apple Calendar, Outlook, Thunderbird and most mail apps, not only on Apple devices.</p>
+<p class="cal-feeds">For other sites: <a href="feeds/events.json">events.json</a> · <a href="feeds/rss.xml">rss.xml</a> · <a href="calendar.ics">calendar.ics</a></p>
 </section>
+{neighbours}
 </main>
 <footer class="cal-foot">
 <div class="cal-foot-in">
@@ -243,10 +267,13 @@ def write_site(root: str, out: str, cfg: dict, events: list, doc: dict, occ: lis
         shutil.copyfile(os.path.join(calgen.HERE, "web", f), os.path.join(out, f))
     tdir = os.path.join(root, "theme")
     if os.path.isdir(tdir):
-        for f in os.listdir(tdir):
-            if f.endswith((".css", ".png", ".svg", ".webp", ".ico", ".jpg")):
-                os.makedirs(os.path.join(out, "theme"), exist_ok=True)
-                shutil.copyfile(os.path.join(tdir, f), os.path.join(out, "theme", f))
+        # The home's look, its folders included (an art bar's pictures, say); never its HTML pieces, which are read above.
+        for dirpath, _, files in os.walk(tdir):
+            for f in files:
+                if f.endswith((".css", ".png", ".svg", ".webp", ".ico", ".jpg", ".jpeg", ".js", ".avif", ".gif", ".woff2", ".woff")):
+                    dst = os.path.join(out, "theme", os.path.relpath(os.path.join(dirpath, f), tdir))
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.copyfile(os.path.join(dirpath, f), dst)
     adir = os.path.join(root, "assets")
     if os.path.isdir(adir):
         for dirpath, _, files in os.walk(adir):
@@ -269,6 +296,9 @@ def remembers_block(cfg: dict, words: dict) -> str:
     if cfg.get("theme_key"):
         extra = (f" It also reads, and never changes, the light you chose on this home's other pages "
                  f"(<code>{ESC(cfg['theme_key'])}</code>), so this page opens the same way.")
+    if cfg.get("site", {}).get("mode") == "kit":
+        extra += (" The bar at the top is this home's own: it keeps your light, motion and the like under this home's own "
+                  "names, as every page here does, and the home's other pages list them in the cookie in their corner.")
     return f"""<details class="cal-remembers">
 <summary>What this calendar remembers</summary>
 <p>One thing, and only on this device: whether you last chose the list or the month, under the name <code>{ESC(key)}</code> in this browser's own storage.{extra}</p>
@@ -314,8 +344,8 @@ def write_event_page(root, out, cfg, ev, doc, theme_head, header, footer, words,
     flyer = ""
     if ev.data.get("flyer"):
         flyer = f'<figure class="cal-flyer"><img src="{base}{ESC(ev.data["flyer"])}" alt="{ESC(ev.data["flyer_alt"])}" loading="lazy"></figure>'
-    acts = [f'<li><a class="cal-btn cal-btn-main" href="{base}ics/{ESC(ev.uid)}.ics" download>{ESC(words["add"])}</a></li>',
-            f'<li><a class="cal-btn" href="{ESC(google_template_link(ev, cfg))}" rel="noopener">{ESC(words["google"])}</a></li>']
+    acts = [f'<li><a class="cal-btn cal-btn-main" href="{ESC(google_template_link(ev, cfg))}" rel="noopener">{ESC(words["google"])}</a></li>',
+            f'<li><a class="cal-btn" href="{base}ics/{ESC(ev.uid)}.ics" download>{ESC(words["add"])}</a></li>']
     if ev.data.get("ticketing_url"):
         acts.append(f'<li><a class="cal-btn" href="{ESC(ev.data["ticketing_url"])}" rel="noopener">{ESC(words["tickets"])}</a></li>')
     if ev.data.get("more_url"):
@@ -324,6 +354,12 @@ def write_event_page(root, out, cfg, ev, doc, theme_head, header, footer, words,
     where = ESC(words["online"]) if ev.online else ESC(ev.where)
     src_note = f" ({ESC(ev.data['source_note'])})" if ev.data.get("source_note") else ""
     rd = ev.data["_source_read"]
+    src = ev.data["source"]
+    if "://" in src:
+        parts = urllib.parse.urlsplit(src)
+        source_html = f'<a href="{ESC(src)}">{ESC(parts.netloc + parts.path)}</a>'
+    else:
+        source_html = ESC(src)
     body = calgen.md_to_html(ev.body)
     data = {"events": [], "occ": [], "prefix": cfg["storage_prefix"], "zone": cfg["default_timezone"], "words": {}, "built": 0}
     page = head(cfg, f"{ev.title} · {cfg['name']}", ev.summary, base, calgen.event_url(ev, cfg), theme_head) + f"""<body class="cal-body cal-event-page">
@@ -344,7 +380,7 @@ def write_event_page(root, out, cfg, ev, doc, theme_head, header, footer, words,
 <ul class="cal-event-acts">{''.join(acts)}</ul>
 {flyer}
 {('<div class="cal-body-text">' + body + '</div>') if body else ''}
-<p class="cal-source">Read from <a href="{ESC(ev.data['source'])}">{ESC(urllib.parse.urlsplit(ev.data['source']).netloc + urllib.parse.urlsplit(ev.data['source']).path)}</a>{src_note} on {rd.day} {rd:%B %Y}.</p>
+<p class="cal-source">Read from {source_html}{src_note} on {rd.day} {rd:%B %Y}.</p>
 </article>
 </main>
 <footer class="cal-foot"><div class="cal-foot-in">{remembers_block(cfg, words)}</div></footer>

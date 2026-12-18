@@ -8,8 +8,16 @@ default_timezone = "America/Los_Angeles"
 id_domain = "psychedelicsinrecovery.github.io"
 storage_prefix = "pir-calendar-"
 language = "en"
-theme_key = "pir-theme"
+theme_key = ""
 join_note = "How to join each meeting is on <a href=\"https://www.psychedelicsinrecovery.org/meetings/\">psychedelicsinrecovery.org/meetings</a>. This calendar copies the times and the words, never the way in."
+
+[site]
+# How this calendar wears PIR's site: the hub's arrival kit, from the hub's own address (README.md).
+mode = "kit"
+porch = "https://psychedelicsinrecovery.github.io/"
+short_name = "PIR® Calendar"
+name = "PIR®'s calendar"
+what = "PIR®'s meetings and events from its own public calendars, in your own time zone, with a way to follow them in Google Calendar or any other app."
 
 [window]
 past_days = 7

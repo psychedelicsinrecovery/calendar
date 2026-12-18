@@ -181,6 +181,32 @@ def theme_css_follow(t: dict, porch: dict) -> str:
 """
 
 
+KIT_CSS = """
+/* The home's own bar (its arrival kit, from the home's own address). The kit draws the menu, the light and motion
+   controls, search and the welcome guide; this only lays the row out, as the home's pages do. */
+.cal-kit-top { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--background) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+.cal-kit-top .cal-top-in { max-width: 68rem; margin: 0 auto; padding: 0.4rem clamp(1rem, 4vw, 2.5rem); display: flex;
+  align-items: center; gap: 0.8rem; min-height: 3.5rem; }
+.cal-kit-top arrival-nav { flex: 1 1 auto; min-width: 0; }
+.cal-kit-top .cal-fallback-nav { flex: 1 1 auto; }
+.cal-kit-top arrival-nav:defined + .cal-fallback-nav { display: none; }
+.cal-kit-foot { max-width: 68rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem); }
+"""
+
+
+def kit_header_html(porch: dict) -> str:
+    mark = porch.get("mark", "")
+    img = f'<img src="{html.escape(mark)}" alt="" width="28" height="28">' if mark else ""
+    items = "".join(f'<li><a href="{html.escape(l["href"])}"' + (' aria-current="page"' if l.get("current") else "")
+                    + f'>{html.escape(l["label"])}</a></li>' for l in porch.get("links", []))
+    return (f'<header class="cal-top cal-kit-top"><div class="cal-top-in">'
+            f'<a class="cal-brand" href="{html.escape(porch["url"])}">{img}<span>{html.escape(porch.get("name", ""))}</span></a>'
+            f'<arrival-nav></arrival-nav>'
+            f'<nav class="cal-nav cal-fallback-nav" aria-label="{html.escape(porch.get("nav_label", "Ways around"))}"><ul>{items}</ul></nav>'
+            f'<arrival-controls></arrival-controls></div></header>\n')
+
+
 def header_html(porch: dict) -> str:
     mark = porch.get("mark", "")
     img = f'<img src="{html.escape(mark)}" alt="" width="28" height="28">' if mark else ""
@@ -213,12 +239,20 @@ def write_theme(dest: str, t: dict):
         import subprocess as sp
         sp.run([sys.executable, "-I", os.path.join(TEMPLATE, "scripts", "follow-porch.py"), porch["follow"],
                 "--out", os.path.join(dest, "theme", "tones.css")], check=False)
+    kit = bool(porch.get("kit"))
     with open(os.path.join(dest, "theme", "header.html"), "w", encoding="utf-8") as fh:
-        fh.write(header_html(porch))
+        fh.write(kit_header_html(porch) if kit else header_html(porch))
     with open(os.path.join(dest, "theme", "footer.html"), "w", encoding="utf-8") as fh:
-        fh.write(footer_html(porch))
+        fh.write('<div class="cal-kit-foot"><arrival-footer></arrival-footer></div>\n' if kit else footer_html(porch))
+    if kit:
+        with open(os.path.join(dest, "theme", "theme.css"), "a", encoding="utf-8") as fh:
+            fh.write(KIT_CSS)
     head = ""
-    if porch.get("kit_css"):
+    if kit:
+        head = ("<!-- The home's arrival kit, from the home's own address (nothing copied: it cannot drift). -->\n"
+                '<link rel="stylesheet" href="/arrival/arrival.css">\n<link rel="stylesheet" href="/arrival/org.css">\n'
+                '<script src="/arrival/org.js"></script>\n<script src="/arrival/arrival.js"></script>\n')
+    elif porch.get("kit_css"):
         head = (f'<!-- The porch\'s own tokens, from the same address (the arrival kit): its values win over theme.css. -->\n'
                 f'<link rel="stylesheet" href="{html.escape(porch["kit_css"])}">\n')
     with open(os.path.join(dest, "theme", "head.html"), "w", encoding="utf-8") as fh:
@@ -282,6 +316,13 @@ def main(argv):
         f"language = {toml_str(cal.get('language', 'en'))}",
         f"theme_key = {toml_str(porch.get('theme_key', ''))}",
         f"join_note = {toml_str(cal.get('join_note', ''))}",
+        "",
+        "[site]",
+        "# How this calendar wears its home: kit (the home's arrival kit, from its own address), copy (a small copy of",
+        "# the home's bar in theme/, checked by scripts/porch-drift.py), or own. README.md, \"Wearing a home's site\".",
+        f"mode = {toml_str('kit' if porch.get('kit') else ('copy' if porch.get('follow') or porch.get('copy') else 'own'))}",
+        f"porch = {toml_str(porch.get('url', ''))}",
+        f"short_name = {toml_str(a.name)}",
         "",
         "[window]",
         "past_days = 7",

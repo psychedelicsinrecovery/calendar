@@ -98,17 +98,17 @@
     li.appendChild(when);
     var what = el("div", { "class": "cal-what" });
     var h = el("h4", { "class": "cal-title" });
-    h.appendChild(el("a", { href: "e/" + e.uid + "/" }, e.title));
+    h.appendChild(el("a", { href: e.url || "e/" + e.uid + "/" }, e.title));
     if (e.status !== "confirmed") { h.appendChild(document.createTextNode(" ")); h.appendChild(el("span", { "class": "cal-flag" }, e.status)); }
     what.appendChild(h);
-    what.appendChild(el("p", { "class": "cal-where" }, e.where));
+    what.appendChild(el("p", { "class": "cal-where" }, (e.home ? e.home + " · " : "") + e.where));
     what.appendChild(el("p", { "class": "cal-sum" }, e.summary));
     var meta = el("p", { "class": "cal-meta" });
     e.tags.forEach(function (t) { meta.appendChild(el("span", { "class": "cal-tag" }, t)); });
     what.appendChild(meta);
     var acts = el("p", { "class": "cal-acts" });
-    var add = el("a", { href: "ics/" + e.uid + ".ics", download: "" }, W.add);
-    acts.appendChild(add);
+    if (e.google) { acts.appendChild(el("a", { href: e.google, rel: "noopener" }, W.google)); acts.appendChild(document.createTextNode(" ")); }
+    acts.appendChild(el("a", { href: e.ics || "ics/" + e.uid + ".ics", download: "" }, W.add));
     if (e.ticket) { acts.appendChild(document.createTextNode(" ")); acts.appendChild(el("a", { href: e.ticket, rel: "noopener" }, W.tickets)); }
     what.appendChild(acts);
     li.appendChild(what);

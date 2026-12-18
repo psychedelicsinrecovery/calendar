@@ -32,7 +32,7 @@ The calendar was not built. Fix these event files:
 | `more_url` | no | The community's own page for the event, or how to join it. |
 | `tags` | no | Short lowercase words to filter by: `[online, ceremony]`. |
 | `status` | no | `confirmed` (default), `tentative` or `cancelled`. A cancelled event stays listed, marked, so a calendar app that holds it learns it is off. |
-| `source` | yes | The public page this event was read from. |
+| `source` | yes | The public page this event was read from, or, for a calendar its keeper shares only by link, its name in words ("O-R-G's own published calendar"): never that calendar's address. |
 | `source_read` | yes | The day it was read: `2026-12-17`. |
 | `source_note` | no | Which calendar or section of that page. |
 | `updated` | no | The day this file last changed in substance (default: `source_read`). It becomes the event's `DTSTAMP`. |

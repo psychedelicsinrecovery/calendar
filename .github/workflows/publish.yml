@@ -33,6 +33,8 @@ jobs:
           if [ -f theme/follow.txt ]; then
             python3 -I scripts/follow-porch.py "$(head -n 1 theme/follow.txt)" --out theme/tones.css || echo "kept the last tones"
           fi
+      - name: Is the copy of the home's bar still in step? (warns only)
+        run: python3 -I scripts/porch-drift.py
       - name: Test
         run: python3 -I -m unittest discover -s tests -v
       - name: Build and check
