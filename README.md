@@ -36,6 +36,8 @@ A meeting link, a passcode, a phone number, an email address, a private home's a
 One exception, since December 24, 2026: the own link of a meeting open to the public, as its community publishes it on
 a public page, with that page and the day it was read ([`SCHEMA.md`](SCHEMA.md#the-one-exception-a-public-meetings-own-link)).
 Each event links to its community's own page for how to join.
+An event that is not open to everyone, beyond what its community publishes itself: the build refuses a private file, in a
+draft too ([`PRIVATE-LANE.md`](PRIVATE-LANE.md)).
 
 ## Suggest a change
 
