@@ -14,13 +14,11 @@ join_read: 2026-12-24
 open_to_public: true
 tags: [meeting, online]
 source: "https://www.psychedelicsinrecovery.org/meetings/online-meetings/"
-source_read: 2026-12-17
+source_read: 2026-12-24
 source_note: "PIR® Online Meetings, the public Google Calendar on that page"
 sequence: 1
 sync: pir-online
 sync_key: k6263f8cf
 keep: [summary, body]
-# Open to everyone since 2026-12-24, on the word of this home's steward. PIR's own calendar entry still carried its
-# earlier wording that day, so the summary and the text below are kept by hand (see keep) until PIR's entry changes.
 ---
 90 minute meeting
