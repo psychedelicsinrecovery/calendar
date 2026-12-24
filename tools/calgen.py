@@ -557,7 +557,9 @@ def validate(path: str, rel: str, cfg: dict, root: str) -> Event:
             if not isinstance(v, list) or not all(isinstance(t, str) and TAG_RE.match(t) for t in v):
                 raise EventError(rel, "tags must be a list of short lowercase words: [online, meeting]")
         elif kind == "list":
-            if not isinstance(v, list) or not all(isinstance(t, str) and t in SCHEMA for t in v):
+            # "body" is the text under the front matter: no field of the schema, but `keep` may name it (SCHEMA.md), and
+            # the sync leaves that text alone when it does.
+            if not isinstance(v, list) or not all(isinstance(t, str) and (t in SCHEMA or (k == "keep" and t == "body")) for t in v):
                 raise EventError(rel, f"{k} must list field names from the schema")
         elif kind == "status" and v not in STATUSES:
             raise EventError(rel, f"status must be one of {', '.join(STATUSES)}")
