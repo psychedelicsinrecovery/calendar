@@ -9,7 +9,7 @@ id_domain = "psychedelicsinrecovery.github.io"
 storage_prefix = "pir-calendar-"
 language = "en"
 theme_key = ""
-join_note = "How to join each meeting is on <a href=\"https://www.psychedelicsinrecovery.org/meetings/\">psychedelicsinrecovery.org/meetings</a>. This calendar copies the times and the words, never the way in."
+join_note = "How to join each meeting is on <a href=\"https://www.psychedelicsinrecovery.org/meetings/\">psychedelicsinrecovery.org/meetings</a>. Where PIR®'s own public page publishes a meeting's link and the meeting is not private or closed, Join is beside it here too, with the page it was read on."
 
 [site]
 # How this calendar wears PIR's site: the hub's arrival kit, from the hub's own address (README.md).
@@ -24,7 +24,9 @@ past_days = 7
 future_days = 400
 
 [privacy]
-# Patterns (regular expressions) no event may carry, on top of the template's own: join links, passcodes,
+# A public meeting's own link may stand in join_url, with its source (SCHEMA.md, "The one exception"; Dec 24, 2026).
+join_links = true
+# Patterns (regular expressions) no event may carry, on top of the template's own: join links anywhere else, passcodes,
 # email addresses and phone numbers are always refused.
 forbid = []
 

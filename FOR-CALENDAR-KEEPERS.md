@@ -28,7 +28,12 @@ else you already do stays the same.
 | Any other description line | Copied as you typed it |
 
 How to join a meeting stays where it is today: on [psychedelicsinrecovery.org/meetings](https://psychedelicsinrecovery.org/meetings).
-The public calendar never shows the way in.
+**Changed on December 24, 2026:** for a meeting whose link PIR®'s own online meetings page already publishes, the public
+calendar shows that link too, with the page it came from. A person puts it in by hand; it is never read from what you
+type. A private, closed or sign-up meeting gets none.
+
+**When a link changes, or a meeting pauses, closes or starts asking for a sign-up,** change the online meetings page and
+tell Tech (`/techcom`): the link on the public calendar stays as it is until a person changes it there.
 
 ## Please keep these out of titles and descriptions
 
