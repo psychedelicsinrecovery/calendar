@@ -105,6 +105,11 @@ class Validation(unittest.TestCase):
             self.assertIn(name, err, why)
             self.assertIn(why, err)
 
+    def test_keep_may_name_the_text_under_the_front_matter(self):
+        # SCHEMA.md gives `[summary, body]` as the example, and the sync honours "body"; the check must agree.
+        self.assertEqual(build_errors({"events/2026/2026-12-23-test.md": event(keep="[summary, body]")}), "")
+        self.assertIn("keep must list field names", build_errors({"events/2026/2026-12-23-test.md": event(keep="[summary, nonsense]")}))
+
     def test_the_file_name_follows_the_start(self):
         self.assertIn("the file's date must be the start's date", build_errors({"events/2026/2026-12-24-test.md": event()}))
         self.assertIn("put the file in events/2026/", build_errors({"events/2027/2026-12-23-test.md": event()}))
