@@ -81,3 +81,56 @@
 .cal-kit-top .cal-brand { flex: none; }
 /* On a phone the brand takes its own row, so nothing is pushed off the screen. */
 @media (max-width: 40rem) { .cal-kit-top .cal-top-in { flex-wrap: wrap; } }
+
+/* ------------------------------------------------------------------------------------------------------------------
+   The calendar's own look: a calm list under a still sky (Dec 28, 2026). Someone may open this page on a hard day, so
+   the one idea is finding a meeting: online, hybrid and in person each keep one colour and one shape, in the list and
+   on the filter buttons; the day stays in sight while its meetings scroll; Join is a button; and the way to crisis
+   resources is the first line. The stars are faint and hold still, in Night sky only; Daybreak has plain morning light.
+   The colours are the hub's own (/arrival/org.css); the values after the commas are for a day it does not load. */
+:root { --kind-online: var(--violet, #b48cff); --kind-hybrid: var(--gold, #f3c76b); --kind-person: var(--teal, #5ee6c4); }
+:root[data-theme="light"] { --kind-online: var(--violet, #6b3fd1); --kind-hybrid: var(--gold, #8a5e0c); --kind-person: var(--teal, #0b7a60); }
+html body.cal-body { background: radial-gradient(70rem 32rem at 82% -10rem, color-mix(in srgb, var(--violet, #b48cff) 20%, transparent), transparent 70%),
+  radial-gradient(50rem 28rem at 0 4rem, color-mix(in srgb, var(--teal, #5ee6c4) 9%, transparent), transparent 70%), var(--background); }
+:root[data-theme="dark"]:not([data-contrast="more"]) body.cal-body { background: radial-gradient(70rem 32rem at 82% -10rem, color-mix(in srgb, var(--violet, #b48cff) 20%, transparent), transparent 70%),
+  radial-gradient(50rem 28rem at 0 4rem, color-mix(in srgb, var(--teal, #5ee6c4) 9%, transparent), transparent 70%), url("stars.svg") center top / 720px 720px, var(--background); }
+
+.cal-help { margin: 0; background: var(--surface-muted); border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+.cal-help span { display: block; max-width: 68rem; margin: 0 auto; padding: 0.55rem clamp(1rem, 4vw, 2.5rem); color: var(--foreground); }
+.cal-body .cal-help a { font-weight: 700; color: var(--foreground); text-decoration-color: var(--kind-person); text-decoration-thickness: 2px; }
+.cal-body .cal h1 { font-size: clamp(2.4rem, 7vw, 4rem); letter-spacing: -0.015em; }
+
+/* One shape for each kind: a ring online, a half-filled ring hybrid, a full disc in person. */
+.cal-body .cal-item { --kind: var(--border); position: relative; border-left: 4px solid var(--kind); border-radius: 6px 16px 16px 6px; padding: 0.95rem 1.1rem; }
+.cal-body .cal-item[data-kind="online"], .cal-body .cal-item[data-tags~="online"]:not([data-kind]) { --kind: var(--kind-online); }
+.cal-body .cal-item[data-kind="hybrid"], .cal-body .cal-item[data-tags~="hybrid"]:not([data-kind]) { --kind: var(--kind-hybrid); }
+.cal-body .cal-item[data-kind="in-person"], .cal-body .cal-item[data-tags~="in-person"]:not([data-kind]) { --kind: var(--kind-person); }
+.cal-body .cal-item[data-kind] .cal-where::before, .cal-body .cal-item[data-tags] .cal-where::before,
+.cal-body .cal-chip[data-tag="online"]::before, .cal-body .cal-chip[data-tag="hybrid"]::before, .cal-body .cal-chip[data-tag="in-person"]::before {
+  content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.45em; vertical-align: -0.06em; border: 2px solid var(--kind); border-radius: 50%; }
+.cal-body .cal-item[data-kind="hybrid"] .cal-where::before, .cal-body .cal-chip[data-tag="hybrid"]::before { background: linear-gradient(to right, var(--kind) 50%, transparent 50%); }
+.cal-body .cal-item[data-kind="in-person"] .cal-where::before, .cal-body .cal-chip[data-tag="in-person"]::before { background: var(--kind); }
+.cal-body .cal-item[data-kind="other"] .cal-where::before { display: none; }
+.cal-body .cal-chip[data-tag="online"] { --kind: var(--kind-online); }
+.cal-body .cal-chip[data-tag="hybrid"] { --kind: var(--kind-hybrid); }
+.cal-body .cal-chip[data-tag="in-person"] { --kind: var(--kind-person); }
+.cal-body .cal-chip[aria-pressed="true"] { --kind: var(--on-accent); }
+.cal-body .cal-where { color: var(--foreground); font-weight: 600; }
+.cal-body .cal-item .cal-time { font-size: 1.08rem; }
+.cal-body .cal-title { font-size: 1.15rem; }
+.cal-body .cal-sum { color: var(--muted); }
+
+/* Join, where the fellowship publishes the link itself: a button, so it is the first thing found. */
+.cal-body .cal-acts { align-items: center; margin-top: 0.55rem; }
+.cal-body .cal-acts a:has(strong) { min-height: 2.75rem; padding: 0.35rem 1.35rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); text-decoration: none; }
+.cal-body .cal-acts a:has(strong):hover { background: var(--accent-strong); color: var(--on-accent); }
+
+/* The day stays in sight while its meetings go by. */
+.cal-body .cal-day { font-size: 1.2rem; }
+@media (min-width: 40.01rem) and (min-height: 32rem) {
+  html:has(.cal-list) { scroll-padding-top: 7.5rem; }
+  .cal-body .cal-list .cal-day { position: sticky; top: 3.5rem; z-index: 5; margin-inline: -0.5rem; padding: 0.6rem 0.5rem; background: var(--surface); }
+}
+@media print { .cal-body .cal-list .cal-day { position: static; } }
+/* Daybreak's own values, as /arrival/org.css has them: the stamped light tones above outrank the kit's. */
+:root[data-theme="light"] { --background: #f7f4fd; --foreground: #1a1530; --heading: #1a1530; --muted: #57517a; --surface: #ffffff; --surface-muted: #efe9fa; --border: #dcd2f2; --accent: #6b3fd1; --accent-strong: #5631b0; --on-accent: #ffffff; }
